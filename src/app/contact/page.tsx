@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import { Mail, MessageCircle, Clock, Video, MapPin, ArrowRight } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
 import { ContactForm } from "@/components/ui/ContactForm";
 
-export const metadata = {
-  title: "Contact | Vergeo Group",
-  description: "Start a project with Vergeo Group. Reply within 2 hours. No project goes beyond two weeks.",
+export const metadata: Metadata = {
+  title: "Contact",
+  description: "Start a project with Vergeo Group. Email or WhatsApp from Lusaka, Zambia — typical delivery around two weeks.",
+  alternates: { canonical: "/contact" },
 };
 
 const channels = [

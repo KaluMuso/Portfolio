@@ -1,3 +1,6 @@
+// NOT RENDERED ANYWHERE (intentionally). The entries below are placeholders.
+// Before enabling this section, replace them with real, permissioned client
+// quotes (name, role/company, written consent). Never ship invented testimonials.
 "use client";
 import { motion } from "framer-motion";
 import { Quote } from "lucide-react";

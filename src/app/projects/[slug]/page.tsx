@@ -2,12 +2,42 @@ import { projects } from "@/data/projects";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ArrowLeft, ExternalLink, Code } from "lucide-react";
+import { SITE_CONFIG } from "@/lib/constants";
+import { uniqueLabels } from "@/lib/utils";
+import { ProjectImageFallback } from "@/components/ui/ProjectImageFallback";
 
 export async function generateStaticParams() {
   return projects.map((project) => ({
     slug: project.slug,
   }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const project = projects.find((p) => p.slug === slug);
+  if (!project) return { title: "Project not found", robots: { index: false } };
+
+  const path = `/projects/${project.slug}`;
+  return {
+    title: project.title,
+    description: project.description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "article",
+      siteName: SITE_CONFIG.name,
+      url: path,
+      title: project.title,
+      description: project.description,
+      ...(project.image ? { images: [{ url: project.image, alt: project.title }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.title,
+      description: project.description,
+    },
+  };
 }
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -57,14 +87,17 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <div className="max-w-4xl mx-auto">
           {/* Main project image */}
           <div className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl mb-20 bg-gray-100 border border-gray-200">
-            {project.image && (
-              <Image 
-                src={project.image} 
-                alt={project.title} 
-                fill 
+            {project.image ? (
+              <Image
+                src={project.image}
+                alt={project.title}
+                fill
+                sizes="(max-width: 896px) 100vw, 896px"
                 className="object-cover"
                 priority
               />
+            ) : (
+              <ProjectImageFallback project={project} large />
             )}
           </div>
 
@@ -89,7 +122,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               <div>
                 <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Technologies</h3>
                 <div className="flex flex-wrap gap-2">
-                  {project.tags.map((tag) => (
+                  {uniqueLabels(project.tags).map((tag) => (
                     <span key={tag} className="text-sm font-medium bg-gray-100 text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200">
                       {tag}
                     </span>

@@ -24,18 +24,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true }); // pretend success
   }
 
-  const { name, companyName, industry, email, phone, whatsapp, district } = body as {
-    name?: string;
-    companyName?: string;
-    industry?: string;
-    email?: string;
-    phone?: string;
-    whatsapp?: string;
-    district?: string;
-  };
+  const str = (v: unknown, max: number): string | undefined =>
+    typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined;
+
+  const name = str(body.name, 120);
+  const companyName = str(body.companyName, 160);
+  const industry = str(body.industry, 120);
+  const email = str(body.email, 254)?.toLowerCase();
+  const phone = str(body.phone, 40);
+  const whatsapp = str(body.whatsapp, 40);
+  const district = str(body.district, 120);
 
   if (!name || !email || !phone) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {

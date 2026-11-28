@@ -13,7 +13,7 @@ const comingSoon = [
       "AI-powered contact form that qualifies leads, books meetings, and sends instant WhatsApp follow-ups — all without human touch.",
     tags: ["AI", "WhatsApp API", "N8N"],
     accent: "blue",
-    eta: "Q2 2025",
+    eta: "In development",
   },
   {
     title: "SmartInvoice Pro",
@@ -21,7 +21,7 @@ const comingSoon = [
       "Automated invoicing & payment reminder system with Lenco and DPO integration. Zero manual follow-up, faster collections.",
     tags: ["Lenco and DPO", "Automation", "SaaS"],
     accent: "amber",
-    eta: "Q3 2025",
+    eta: "Planned",
   },
   {
     title: "Analytics Dashboard",
@@ -29,7 +29,7 @@ const comingSoon = [
       "Real-time business intelligence dashboard pulling from multiple data sources with AI-generated weekly summaries.",
     tags: ["Next.js", "PostgreSQL", "AI"],
     accent: "violet",
-    eta: "Q3 2025",
+    eta: "Planned",
   },
 ];
 
@@ -81,8 +81,8 @@ export function FeaturedProjects() {
               transition={{ delay: 0.1 }}
               className="text-base text-gray-500 dark:text-gray-400 font-medium leading-relaxed text-balance"
             >
-              Technical implementations that delivered significant business
-              impact and measurable operational excellence.
+              Live products and client builds — web apps, e-commerce and
+              automation — from Lusaka, Zambia.
             </motion.p>
           </div>
           <motion.div
@@ -111,9 +111,9 @@ export function FeaturedProjects() {
           viewport={{ once: true, margin: "-60px" }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20"
         >
-          {featured.map((project) => (
+          {featured.map((project, i) => (
             <motion.div key={project.slug} variants={item}>
-              <ProjectCard project={project} />
+              <ProjectCard project={project} priority={i < 3} />
             </motion.div>
           ))}
         </motion.div>

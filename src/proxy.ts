@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isAdminEmail } from "@/lib/admin-access";
 
 /**
  * Next 16 proxy (formerly middleware). Handles:
  *   1. `admin.*` hostname — funnels all paths into /admin/*
  *   2. Supabase session refresh on every request
- *   3. Real JWT-backed auth gate on /admin/* (except /admin/login)
+ *   3. Real JWT-backed auth gate on /admin/* (except /admin/login and /admin/reset-password), restricted to the ADMIN_EMAILS allowlist
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -55,19 +56,44 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Gate /admin/* except /admin/login.
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin/login";
-      url.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(url);
+  const isAdminPath = pathname.startsWith("/admin");
+  const isPublicAdminPath =
+    pathname.startsWith("/admin/login") || pathname.startsWith("/admin/reset-password");
+
+  // Redirect while carrying over any cookies Supabase just wrote (refresh / sign-out).
+  const redirectWithCookies = (target: URL) => {
+    const redirectResponse = NextResponse.redirect(target);
+    response.cookies.getAll().forEach((c) => redirectResponse.cookies.set(c));
+    return redirectResponse;
+  };
+
+  // Signed-in but not on the ADMIN_EMAILS allowlist: sign out, send to login.
+  if (isAdminPath && user && !isAdminEmail(user.email)) {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // ignore — cookies are still cleared below via setAll where possible
     }
+    if (pathname.startsWith("/admin/login")) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/login";
+    url.search = "";
+    url.searchParams.set("error", "unauthorized");
+    return redirectWithCookies(url);
   }
 
-  // Already-logged-in users shouldn't see the login page.
+  // Gate /admin/* except the login and password-reset pages.
+  if (isAdminPath && !isPublicAdminPath && !user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin/login";
+    url.search = "";
+    url.searchParams.set("redirect", pathname);
+    return redirectWithCookies(url);
+  }
+
+  // Already-logged-in (and allowed) users shouldn't see the login page.
   if (pathname === "/admin/login" && user) {
-    return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+    return redirectWithCookies(new URL("/admin/dashboard", request.url));
   }
 
   return response;

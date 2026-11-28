@@ -2,7 +2,7 @@ export const SITE_CONFIG = {
   name: "Vergeo Group",
   developerName: "Kaluba Prosper Musonda",
   description: "I build fast, scalable web applications and workflow automations that drive growth. Full-stack development by Kaluba Prosper Musonda.",
-  url: "https://vergeo.company",
+  url: "https://www.vergeo.company",
   email: "info@vergeo.company",
   whatsappDisplay: "+260 761 359 005",
   socials: {

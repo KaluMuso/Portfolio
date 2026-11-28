@@ -1,10 +1,11 @@
 import { WaitlistForm } from "@/components/ui/WaitlistForm";
-import { Countdown } from "@/components/ui/Countdown";
+import type { Metadata } from "next";
 import { ShoppingBag, Package, Calendar, Boxes, ArrowRight } from "lucide-react";
 
-export const metadata = {
-  title: "Join Convergeo Waitlist | Vergeo Group",
-  description: "Secure your spot on Convergeo — Zambia's first multi-vendor marketplace for products, services, events and inventories. Launching 7th July 2026.",
+export const metadata: Metadata = {
+  title: "Join the Convergeo Waitlist",
+  description: "Join the Convergeo waitlist — a multi-vendor marketplace for products, services, events and inventories, now in pilot in Zambia.",
+  alternates: { canonical: "/waitlist" },
 };
 
 const features = [
@@ -27,11 +28,11 @@ export default function WaitlistPage() {
         <div className="max-w-6xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-amber-600 bg-amber-500/10 border border-amber-500/20 px-4 py-2 rounded-full mb-6">
             <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
-            Launching 7th July, 2026
+            Now in pilot
           </div>
 
           <h1 className="text-4xl md:text-6xl font-black text-gray-900 dark:text-white mb-4 leading-[1.05] tracking-tight">
-            Zambia&apos;s first{" "}
+            Zambia&apos;s{" "}
             <span className="bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500 bg-clip-text text-transparent">
               multi-vendor marketplace
             </span>
@@ -56,8 +57,14 @@ export default function WaitlistPage() {
             ))}
           </div>
 
-          {/* Countdown */}
-          <Countdown />
+          <a
+            href="https://www.vergeo5.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-sm font-black text-blue-600 dark:text-blue-400 hover:gap-3 transition-all"
+          >
+            See Convergeo live <ArrowRight size={16} />
+          </a>
         </div>
       </section>
 
@@ -72,7 +79,7 @@ export default function WaitlistPage() {
               </h2>
               <div className="space-y-4 mb-8">
                 {[
-                  { title: "Early access", desc: "Be among the first 200 vendors on the platform before public launch." },
+                  { title: "Early access", desc: "Be among the early vendors on the platform as the pilot grows." },
                   { title: "Priority onboarding", desc: "Dedicated setup support to get your store live on day one." },
                   { title: "Founding vendor status", desc: "Special badge and reduced commission rates for early adopters." },
                   { title: "Direct feedback channel", desc: "Help shape the platform features before they go live." },
@@ -91,10 +98,10 @@ export default function WaitlistPage() {
 
               <div className="bg-blue-600/5 border border-blue-600/20 rounded-2xl p-5">
                 <p className="text-sm font-bold text-blue-700 dark:text-blue-300">
-                  Limited to <span className="font-black">200 vendors</span> for the initial beta phase.
+                  Convergeo is currently in a <span className="font-black">pilot phase</span> with early vendors.
                 </p>
                 <p className="text-xs text-blue-500/70 dark:text-blue-400/70 mt-1">
-                  Spots fill up fast — secure yours today.
+                  Join the waitlist to hear when more spots open.
                 </p>
               </div>
             </div>
@@ -105,7 +112,7 @@ export default function WaitlistPage() {
                 Secure your spot
               </h3>
               <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">
-                We&apos;ll send you a confirmation email, then reach out before launch.
+                We&apos;ll send you a confirmation email, then reach out as spots open.
               </p>
               <WaitlistForm />
             </div>

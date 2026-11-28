@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Users, FolderOpen, TrendingUp, Clock, ArrowUpRight, Activity, CheckCircle, AlertCircle } from "lucide-react";
+import { LiveRefresh } from "@/components/admin/LiveRefresh";
+import { projects } from "@/data/projects";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { requireAdminUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -11,31 +13,104 @@ type RecentEntry = {
   created_at: string;
 };
 
-async function loadDashboard() {
-  const supabase = createAdminClient();
-  const [{ count }, { data: recent }] = await Promise.all([
-    supabase.from("waitlist").select("*", { count: "exact", head: true }),
-    supabase
-      .from("waitlist")
-      .select("name, company_name, district, created_at")
-      .order("created_at", { ascending: false })
-      .limit(5),
+type DashboardData = {
+  dbOk: boolean;
+  waitlistCount: number | null;
+  last7Days: number | null;
+  latestSignup: string | null;
+  recentEntries: RecentEntry[];
+};
+
+/** Every query is isolated so one failure only blanks its own card. */
+async function loadDashboard(): Promise<DashboardData> {
+  const empty: DashboardData = {
+    dbOk: false,
+    waitlistCount: null,
+    last7Days: null,
+    latestSignup: null,
+    recentEntries: [],
+  };
+  let supabase: ReturnType<typeof createAdminClient>;
+  try {
+    supabase = createAdminClient();
+  } catch (err) {
+    console.error("dashboard: admin client unavailable:", err);
+    return empty;
+  }
+
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  const safe = async <T,>(label: string, run: () => PromiseLike<{ data: T | null; count?: number | null; error: unknown }>) => {
+    try {
+      const res = await run();
+      if (res.error) {
+        console.error(`dashboard: ${label} failed:`, res.error);
+        return null;
+      }
+      return res;
+    } catch (err) {
+      console.error(`dashboard: ${label} threw:`, err);
+      return null;
+    }
+  };
+
+  const [total, week, recent] = await Promise.all([
+    safe("waitlist total", () => supabase.from("waitlist").select("*", { count: "exact", head: true })),
+    safe("waitlist 7d", () =>
+      supabase.from("waitlist").select("*", { count: "exact", head: true }).gte("created_at", since)
+    ),
+    safe("recent waitlist", () =>
+      supabase
+        .from("waitlist")
+        .select("name, company_name, district, created_at")
+        .order("created_at", { ascending: false })
+        .limit(5)
+    ),
   ]);
+
+  const recentEntries = (recent?.data as RecentEntry[] | null) ?? [];
   return {
-    waitlistCount: count ?? 0,
-    recentEntries: (recent as RecentEntry[] | null) ?? [],
+    dbOk: total !== null || week !== null || recent !== null,
+    waitlistCount: total ? total.count ?? 0 : null,
+    last7Days: week ? week.count ?? 0 : null,
+    latestSignup: recentEntries[0]?.created_at ?? null,
+    recentEntries,
   };
 }
 
+function timeAgo(iso: string | null): string {
+  if (!iso) return "—";
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return "—";
+  const diff = Math.max(0, Date.now() - t);
+  const m = Math.floor(diff / 60_000);
+  if (m < 1) return "Just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `${d}d ago`;
+}
+
+/** Server render time, read outside the component body to keep it pure. */
+function renderStamp() {
+  return Date.now();
+}
+
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboard() {
   const user = await requireAdminUser();
-  const { waitlistCount, recentEntries } = await loadDashboard();
+  const { dbOk, waitlistCount, last7Days, latestSignup, recentEntries } = await loadDashboard();
+
+  const upcomingProjects = projects.filter((p) => p.status === "upcoming").length;
+  const fmt = (n: number | null) => (n === null ? "—" : n.toString());
 
   const statCards = [
-    { label: "Waitlist Signups", value: waitlistCount.toString(), sub: "Convergeo vendors", icon: Users, color: "blue", href: "/admin/waitlist" },
-    { label: "Active Projects",  value: "5",                       sub: "In portfolio",      icon: FolderOpen, color: "violet", href: "/admin/projects" },
-    { label: "Avg. Delivery",    value: "11d",                     sub: "Under 2 weeks",     icon: Clock,     color: "green",  href: null },
-    { label: "Convergeo Launch", value: "Jul 7",                   sub: "2026",              icon: TrendingUp,color: "amber",  href: null },
+    { label: "Waitlist Signups", value: fmt(waitlistCount), sub: "Convergeo vendors", icon: Users, color: "blue", href: "/admin/waitlist" },
+    { label: "Last 7 Days", value: fmt(last7Days), sub: "New signups this week", icon: TrendingUp, color: "green", href: "/admin/waitlist" },
+    { label: "Projects", value: projects.length.toString(), sub: `${upcomingProjects} upcoming`, icon: FolderOpen, color: "violet", href: "/admin/projects" },
+    { label: "Latest Signup", value: timeAgo(latestSignup), sub: latestSignup ? new Date(latestSignup).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "No signups yet", icon: Clock, color: "amber", href: null },
   ];
 
   const colorMap: Record<string, { bg: string; text: string; ring: string }> = {
@@ -47,6 +122,8 @@ export default async function AdminDashboard() {
 
   return (
     <AdminShell title="Dashboard" subtitle="Welcome back, Kaluba" email={user.email ?? ""}>
+      <LiveRefresh renderedAt={renderStamp()} />
+
       {/* Stat cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         {statCards.map(({ label, value, sub, icon: Icon, color, href }) => {
@@ -131,13 +208,12 @@ export default async function AdminDashboard() {
             <div className="space-y-3">
               {[
                 { label: "vergeo.company", status: "online" },
-                { label: "Supabase DB", status: "online" },
-                { label: "Convergeo Launch", status: "upcoming" },
+                { label: "Supabase DB", status: dbOk ? "online" : "unreachable" },
               ].map(({ label, status }) => (
                 <div key={label} className="flex items-center justify-between">
                   <span className="text-sm text-gray-600 dark:text-gray-400 font-medium">{label}</span>
                   <span className={`flex items-center gap-1.5 text-xs font-bold ${
-                    status === "online" ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"
+                    status === "online" ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
                   }`}>
                     {status === "online"
                       ? <CheckCircle size={12} />

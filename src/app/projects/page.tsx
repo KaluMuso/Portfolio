@@ -65,8 +65,8 @@ export default function ProjectsPage() {
             <div className="text-center py-24 text-gray-400">No projects in this category yet.</div>
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filtered.map((project) => (
-                <ProjectCard key={project.slug} project={project} />
+              {filtered.map((project, i) => (
+                <ProjectCard key={project.slug} project={project} priority={i < 3} />
               ))}
             </div>
           )}
