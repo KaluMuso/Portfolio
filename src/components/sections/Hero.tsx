@@ -2,12 +2,14 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Download, Sparkles, ArrowDown } from "lucide-react";
+import { projects } from "@/data/projects";
 
+// Stats are derived from real data so they can't drift from what the site shows.
 const stats = [
-  { value: "30+", label: "Projects Shipped" },
-  { value: "20+", label: "Happy Clients" },
-  { value: "2wk", label: "Avg Delivery" },
-  { value: "100%", label: "On-Time Rate" },
+  { value: String(projects.length), label: "Case Studies" },
+  { value: String(projects.filter((p) => p.liveUrl).length), label: "Live Products" },
+  { value: "~2wk", label: "Typical Delivery" },
+  { value: "Lusaka", label: "Based in Zambia" },
 ];
 
 const fadeUp = {
@@ -73,7 +75,7 @@ export function Hero() {
             className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.35em] text-blue-600 dark:text-blue-400 mb-6"
           >
             <Sparkles size={13} />
-            Vergeo5 Technology · Lusaka, Zambia
+            Vergeo Group · Lusaka, Zambia
           </motion.p>
 
           {/* Headline */}

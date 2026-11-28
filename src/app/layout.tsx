@@ -19,6 +19,25 @@ export const metadata: Metadata = {
   },
   description: SITE_CONFIG.description,
   metadataBase: new URL(SITE_CONFIG.url),
+  alternates: { canonical: "/" },
+  keywords: [
+    "web development Zambia",
+    "web developer Lusaka",
+    "workflow automation",
+    "n8n automation",
+    "e-commerce development",
+    "Next.js developer",
+    "Vergeo Group",
+    "Kaluba Prosper Musonda",
+    "Convergeo",
+    "ZedApply",
+  ],
+  authors: [{ name: SITE_CONFIG.developerName, url: SITE_CONFIG.url }],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -48,7 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     },
     knowsAbout: ["Web Development", "Workflow Automation", "Full Stack Development", "Next.js", "Automation Builder"],
     image: `${SITE_CONFIG.url}/opengraph-image`,
-    sameAs: [SITE_CONFIG.socials.github, SITE_CONFIG.socials.twitter],
+    sameAs: [SITE_CONFIG.socials.github, SITE_CONFIG.socials.linkedin, SITE_CONFIG.socials.twitter].filter(Boolean),
   };
 
   return (

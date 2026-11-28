@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Code2, Zap, Palette, Search, Bot, ShoppingBag, Megaphone } from "lucide-react";
 import { WebDevCalculator, WorkflowCalculator } from "@/components/ui/PricingCalculator";
 
-export const metadata = {
-  title: "Services | Vergeo Group",
-  description: "Full-stack web development, automation, SEO, branding, and AI consultation services. Starting from $75.",
+export const metadata: Metadata = {
+  title: "Services",
+  description: "Full-stack web development, workflow automation, SEO, branding, and AI consultation services from Lusaka, Zambia. Starting from $75.",
+  alternates: { canonical: "/services" },
 };
 
 const services = [
@@ -172,7 +174,7 @@ export default function ServicesPage() {
               href="/contact"
               className="bg-blue-600 text-white px-8 py-4 rounded-2xl font-black text-sm hover:bg-blue-700 transition-all hover:scale-[1.03] shadow-lg shadow-blue-600/20 flex items-center gap-2"
             >
-              Get a free quote <ArrowRight size={16} />
+              Start a project <ArrowRight size={16} />
             </Link>
             <a
               href="#calculators"
@@ -334,7 +336,7 @@ export default function ServicesPage() {
             href="/contact"
             className="inline-flex items-center gap-2 bg-white text-blue-600 px-8 py-4 rounded-2xl font-black text-sm hover:bg-blue-50 transition-all hover:scale-[1.03] shadow-2xl shadow-blue-900/30"
           >
-            Start a project today <ArrowRight size={16} />
+            Start a project <ArrowRight size={16} />
           </Link>
         </div>
       </section>

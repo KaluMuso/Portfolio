@@ -2,10 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Linkedin, Github, MessageCircle, Mail, CheckCircle, ArrowRight, Zap, Globe, Users, Award } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/constants";
+import { projects } from "@/data/projects";
+import type { Metadata } from "next";
 
-export const metadata = {
-  title: "About | Vergeo Group",
-  description: "Learn about Vergeo Group — the team converging Zambian businesses onto the digital space through innovation, skill and creativity.",
+export const metadata: Metadata = {
+  title: "About",
+  description: "Learn about Vergeo Group and founder Kaluba Prosper Musonda — building web apps, e-commerce platforms and workflow automations from Lusaka, Zambia.",
+  alternates: { canonical: "/about" },
 };
 
 const process = [
@@ -45,10 +48,10 @@ const values = [
 ];
 
 const stats = [
-  { value: "2+", label: "Years building" },
-  { value: "30+", label: "Projects shipped" },
-  { value: "2 wks", label: "Max delivery" },
-  { value: "200+", label: "Waitlist signups" },
+  { value: String(projects.length), label: "Case studies" },
+  { value: String(projects.filter((p) => p.liveUrl).length), label: "Live products" },
+  { value: "~2 wks", label: "Typical delivery" },
+  { value: "Lusaka", label: "Based in Zambia" },
 ];
 
 export default function AboutPage() {

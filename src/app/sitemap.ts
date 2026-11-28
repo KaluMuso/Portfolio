@@ -1,24 +1,29 @@
 import { MetadataRoute } from "next";
 import { projects } from "@/data/projects";
+import { SITE_CONFIG } from "@/lib/constants";
+
+// Stable date (bump when public content meaningfully changes) so the sitemap
+// doesn't claim every page changed on every build.
+const LAST_MODIFIED = new Date("2026-11-28");
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://vergeo.company";
-  const projectRoutes = projects.map((p) => ({
+  const base = SITE_CONFIG.url;
+
+  const staticRoutes: MetadataRoute.Sitemap = ([
+    { url: base, priority: 1, changeFrequency: "weekly" },
+    { url: `${base}/projects`, priority: 0.9, changeFrequency: "weekly" },
+    { url: `${base}/services`, priority: 0.9, changeFrequency: "monthly" },
+    { url: `${base}/waitlist`, priority: 0.8, changeFrequency: "monthly" },
+    { url: `${base}/about`, priority: 0.7, changeFrequency: "monthly" },
+    { url: `${base}/contact`, priority: 0.8, changeFrequency: "monthly" },
+  ] as const).map((r) => ({ ...r, lastModified: LAST_MODIFIED }));
+
+  const projectRoutes: MetadataRoute.Sitemap = projects.map((p) => ({
     url: `${base}/projects/${p.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly" as const,
+    lastModified: LAST_MODIFIED,
+    changeFrequency: "monthly",
     priority: 0.7,
   }));
 
-  const routes: MetadataRoute.Sitemap = [
-    { url: base, lastModified: new Date(), priority: 1, changeFrequency: "weekly" as const },
-    { url: `${base}/projects`, lastModified: new Date(), priority: 0.9, changeFrequency: "weekly" as const },
-    { url: `${base}/services`, lastModified: new Date(), priority: 0.9, changeFrequency: "monthly" as const },
-    { url: `${base}/waitlist`, lastModified: new Date(), priority: 0.8, changeFrequency: "monthly" as const },
-    { url: `${base}/about`, lastModified: new Date(), priority: 0.7, changeFrequency: "monthly" as const },
-    { url: `${base}/contact`, lastModified: new Date(), priority: 0.8, changeFrequency: "monthly" as const },
-    ...projectRoutes,
-  ];
-
-  return routes;
+  return [...staticRoutes, ...projectRoutes];
 }

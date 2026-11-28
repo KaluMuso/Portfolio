@@ -18,3 +18,14 @@ export function formatDate(date: string | Date) {
 export function truncate(str: string, length: number) {
   return str.length > length ? str.slice(0, length - 3) + "..." : str;
 }
+
+// Case-insensitive de-duplication that preserves first-seen casing and order
+export function uniqueLabels(labels: string[]) {
+  const seen = new Set<string>();
+  return labels.filter((l) => {
+    const key = l.trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

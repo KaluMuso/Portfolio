@@ -12,6 +12,9 @@ export type Project = {
   githubUrl?: string;
   featured: boolean;
   status: ProjectStatus;
+  // Optional lifecycle refinement for live products still in pilot. Kept separate
+  // from `status` so code that exhaustively maps ProjectStatus (e.g. admin) is unaffected.
+  stage?: "pilot";
   category: ProjectCategory;
   // Case study fields
   problem: string;
