@@ -1,20 +1,33 @@
+import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { WaitlistTable, type WaitlistEntry } from "@/components/admin/WaitlistTable";
 import { requireAdminUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/server";
 
 async function loadEntries(): Promise<WaitlistEntry[]> {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("waitlist")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) {
-    console.error("waitlist load error:", error);
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from("waitlist")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("waitlist load error:", error);
+      return [];
+    }
+    return (data as WaitlistEntry[] | null) ?? [];
+  } catch (err) {
+    console.error("waitlist load failed:", err);
     return [];
   }
-  return (data as WaitlistEntry[] | null) ?? [];
 }
+
+/** Server render time, read outside the component body to keep it pure. */
+function renderStamp() {
+  return Date.now();
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminWaitlistPage() {
   const user = await requireAdminUser();
@@ -26,6 +39,7 @@ export default async function AdminWaitlistPage() {
       subtitle={`${entries.length} Convergeo signups`}
       email={user.email ?? ""}
     >
+      <LiveRefresh renderedAt={renderStamp()} />
       <WaitlistTable entries={entries} />
     </AdminShell>
   );

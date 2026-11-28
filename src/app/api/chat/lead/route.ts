@@ -17,21 +17,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { sessionId, name, email } = body as {
-    sessionId?: string;
-    name?: string;
-    email?: string;
-  };
+  const raw = (body ?? {}) as Record<string, unknown>;
 
-  if (!email || !EMAIL.test(email.trim())) {
+  // Honeypot — hidden field real users never fill. Pretend success.
+  if (typeof raw.website === "string" && raw.website.trim() !== "") {
+    return NextResponse.json({ ok: true });
+  }
+
+  const email = typeof raw.email === "string" ? raw.email.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !EMAIL.test(email)) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 120) : null;
+  const sessionId = typeof raw.sessionId === "string" ? raw.sessionId.trim().slice(0, 64) : null;
 
   postN8nWebhook({
     event: "lead_qualified",
-    sessionId: sessionId ?? null,
-    name: typeof name === "string" ? name.trim().slice(0, 120) : null,
-    email: email.trim().toLowerCase().slice(0, 254),
+    sessionId,
+    name,
+    email,
     source: "speedo-chat",
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? process.env.VERCEL_URL ?? null,
     ts: new Date().toISOString(),

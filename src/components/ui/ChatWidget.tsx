@@ -150,7 +150,7 @@ export function ChatWidget() {
     await askAI(text, historySnapshot);
   };
 
-  const submitLead = async (name: string, email: string) => {
+  const submitLead = async (name: string, email: string, website = "") => {
     const cleanName =
       name.trim().split(/\s+/).slice(0, 3).join(" ").slice(0, 60) || "Friend";
     const cleanEmail = email.trim().toLowerCase();
@@ -169,7 +169,7 @@ export function ChatWidget() {
     void fetch("/api/chat/lead", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, name: cleanName, email: cleanEmail }),
+      body: JSON.stringify({ sessionId, name: cleanName, email: cleanEmail, website }),
     }).catch(() => {});
     return true;
   };
@@ -335,11 +335,12 @@ function LeadCapture({
   onSubmit,
   onSkip,
 }: {
-  onSubmit: (name: string, email: string) => Promise<boolean>;
+  onSubmit: (name: string, email: string, website: string) => Promise<boolean>;
   onSkip: () => void;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -350,7 +351,7 @@ function LeadCapture({
     }
     setSubmitting(true);
     setError("");
-    const ok = await onSubmit(name, email);
+    const ok = await onSubmit(name, email, website);
     setSubmitting(false);
     if (!ok) setError("That email doesn't look right.");
   };
@@ -360,6 +361,16 @@ function LeadCapture({
       <p className="text-xs font-black text-blue-900 dark:text-blue-300">
         Want Kaluba to follow up personally?
       </p>
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute left-[-9999px] w-0 h-0 opacity-0 pointer-events-none"
+      />
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
