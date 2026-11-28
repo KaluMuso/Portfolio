@@ -1,3 +1,6 @@
+// Admin pages read live data and per-request auth; never prerender or cache them.
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Vergeo Admin",
   robots: { index: false, follow: false },

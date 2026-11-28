@@ -5,6 +5,45 @@ import Image from "next/image";
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { createBrowserClient } from "@/lib/supabase/client";
 
+const MSG_INVALID = "Invalid email or password. Please try again.";
+const MSG_UNREACHABLE =
+  "Can't reach the authentication service right now. Please try again in a few minutes.";
+const MSG_UNAUTHORIZED =
+  "This account isn't authorized to access the admin panel. Sign in with an admin account.";
+
+type AuthErrorLike = { message?: string; status?: number; code?: string; name?: string };
+
+/** Map a Supabase auth error (or thrown fetch failure) to a friendly message. */
+function describeAuthError(err: unknown): string {
+  const e = (err ?? {}) as AuthErrorLike;
+  const msg = (e.message ?? "").toLowerCase();
+  const code = e.code ?? "";
+  const status = e.status;
+
+  if (code === "email_not_confirmed" || msg.includes("email not confirmed")) {
+    return "Your email address hasn't been confirmed yet. Check your inbox for the confirmation link.";
+  }
+  if (status === 429 || code === "over_request_rate_limit" || code === "over_email_send_rate_limit" || msg.includes("rate limit")) {
+    return "Too many attempts. Please wait a few minutes before trying again.";
+  }
+  if (
+    e.name === "AuthRetryableFetchError" ||
+    status === 0 ||
+    (typeof status === "number" && status >= 500) ||
+    msg.includes("failed to fetch") ||
+    msg.includes("networkerror") ||
+    msg.includes("network request failed") ||
+    msg.includes("fetch failed") ||
+    msg.includes("load failed")
+  ) {
+    return MSG_UNREACHABLE;
+  }
+  if (code === "invalid_credentials" || msg.includes("invalid login credentials") || status === 400) {
+    return MSG_INVALID;
+  }
+  return MSG_INVALID;
+}
+
 function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -14,22 +53,57 @@ function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw]     = useState(false);
   const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState("");
+  const [error, setError]       = useState(
+    searchParams.get("error") === "unauthorized" ? MSG_UNAUTHORIZED : ""
+  );
+  const [info, setInfo]         = useState("");
+  const [resetting, setResetting] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setInfo("");
     setLoading(true);
-    const supabase = createBrowserClient();
-    const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
-    if (authError) {
-      setError("Invalid email or password. Please try again.");
+    try {
+      const supabase = createBrowserClient();
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) {
+        setError(describeAuthError(authError));
+        setLoading(false);
+        return;
+      }
+    } catch (err) {
+      setError(describeAuthError(err));
       setLoading(false);
       return;
     }
     // refresh() rehydrates the server-side session before navigating.
     router.refresh();
     router.push(redirectTo);
+  };
+
+  const handleForgotPassword = async () => {
+    setError("");
+    setInfo("");
+    if (!email.trim()) {
+      setError("Enter your email address above, then click \"Forgot password?\".");
+      return;
+    }
+    setResetting(true);
+    try {
+      const supabase = createBrowserClient();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/admin/reset-password`,
+      });
+      if (resetError) {
+        setError(describeAuthError(resetError));
+      } else {
+        setInfo("If that email belongs to an admin account, a password reset link is on its way.");
+      }
+    } catch (err) {
+      setError(describeAuthError(err));
+    }
+    setResetting(false);
   };
 
   return (
@@ -99,6 +173,23 @@ function AdminLoginForm() {
                 </button>
               </div>
             </div>
+
+            <div className="flex justify-end -mt-1">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={resetting}
+                className="text-xs font-bold text-blue-400 hover:text-blue-300 disabled:opacity-50 transition-colors"
+              >
+                {resetting ? "Sending reset link..." : "Forgot password?"}
+              </button>
+            </div>
+
+            {info && (
+              <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-xs px-4 py-3 rounded-xl font-bold">
+                {info}
+              </div>
+            )}
 
             {error && (
               <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs px-4 py-3 rounded-xl font-bold">
